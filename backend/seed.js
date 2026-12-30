@@ -30,11 +30,11 @@ const beneficiaries = names.map(([en, hi, familyCount], index) => ({
   },
   entitlement: { wheat: "5 kg", rice: "5 kg", sugar: "1 kg", kerosene: "2 L" },
   history: [
-    { month: "अगस्त 2026", token: `A${String(89 + index).padStart(3, "0")}`, status: "completed", date: `${14 - (index % 5)} अगस्त 2026`, shop: `FPS-${102 + (index % 4)} · ${fpsNames[index % 4]}`, txnId: `TXN-202608${14 - (index % 5)}-${89 + index}` },
-    { month: "जुलाई 2026", token: `A${String(52 + index).padStart(3, "0")}`, status: "completed", date: `${12 - (index % 4)} जुलाई 2026`, shop: `FPS-${102 + (index % 4)} · ${fpsNames[index % 4]}`, txnId: `TXN-202607${12 - (index % 4)}-${52 + index}` },
+    { month: "नवंबर 2026", token: `A${String(89 + index).padStart(3, "0")}`, status: "completed", date: `${14 - (index % 5)} नवंबर 2026`, shop: `FPS-${102 + (index % 4)} · ${fpsNames[index % 4]}`, txnId: `TXN-202611${14 - (index % 5)}-${89 + index}` },
+    { month: "अक्टूबर 2026", token: `A${String(52 + index).padStart(3, "0")}`, status: "completed", date: `${12 - (index % 4)} अक्टूबर 2026`, shop: `FPS-${102 + (index % 4)} · ${fpsNames[index % 4]}`, txnId: `TXN-202610${12 - (index % 4)}-${52 + index}` },
   ],
   notifications: [
-    { icon: "bell", title: { en: "Monthly entitlement available", hi: "मासिक खाद्यान्न पात्रता उपलब्ध" }, body: { en: "September 2026 entitlement is ready.", hi: "सितंबर 2026 का खाद्यान्न आवंटन उपलब्ध है।" } },
+    { icon: "bell", title: { en: "Monthly entitlement available", hi: "मासिक खाद्यान्न पात्रता उपलब्ध" }, body: { en: "December 2026 entitlement is ready.", hi: "दिसंबर 2026 का खाद्यान्न आवंटन उपलब्ध है।" } },
   ],
 }));
 

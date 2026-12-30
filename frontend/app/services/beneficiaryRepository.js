@@ -35,11 +35,11 @@ const DEMO_BENEFICIARIES = Array.from({ length: 12 }, (_, index) => {
     fps: { code: fps[0], name: fps[1], location: fps[2] },
     entitlement: { wheat: "5 kg", rice: "5 kg", sugar: "1 kg", kerosene: "2 L" },
     history: [
-      { month: "अगस्त 2026", token: `A${String(89 + index).padStart(3, "0")}`, status: "completed", date: `${14 - (index % 5)} अगस्त 2026`, shop: `${fps[0]} · ${fps[1]}`, txnId: `TXN-202608${14 - (index % 5)}-${89 + index}` },
-      { month: "जुलाई 2026", token: `A${String(52 + index).padStart(3, "0")}`, status: "completed", date: `${12 - (index % 4)} जुलाई 2026`, shop: `${fps[0]} · ${fps[1]}`, txnId: `TXN-202607${12 - (index % 4)}-${52 + index}` },
+      { month: "नवंबर 2026", token: `A${String(89 + index).padStart(3, "0")}`, status: "completed", date: `${14 - (index % 5)} नवंबर 2026`, shop: `${fps[0]} · ${fps[1]}`, txnId: `TXN-202611${14 - (index % 5)}-${89 + index}` },
+      { month: "अक्टूबर 2026", token: `A${String(52 + index).padStart(3, "0")}`, status: "completed", date: `${12 - (index % 4)} अक्टूबर 2026`, shop: `${fps[0]} · ${fps[1]}`, txnId: `TXN-202610${12 - (index % 4)}-${52 + index}` },
     ],
     notifications: [
-      { icon: "bell", title: { en: "Monthly entitlement available", hi: "मासिक खाद्यान्न पात्रता उपलब्ध" }, body: { en: `September 2026 entitlement is ready for ${fps[1]}.`, hi: `${fps[1]} के लिए सितंबर 2026 का खाद्यान्न आवंटन उपलब्ध है।` } },
+      { icon: "bell", title: { en: "Monthly entitlement available", hi: "मासिक खाद्यान्न पात्रता उपलब्ध" }, body: { en: `December 2026 entitlement is ready for ${fps[1]}.`, hi: `${fps[1]} के लिए दिसंबर 2026 का खाद्यान्न आवंटन उपलब्ध है।` } },
       { icon: "info", title: { en: "Carry your ration card", hi: "राशन कार्ड साथ लाएँ" }, body: { en: `Visit ${fps[0]} during your assigned window.`, hi: `${fps[0]} पर निर्धारित समय में पहुँचें।` } },
     ],
   };

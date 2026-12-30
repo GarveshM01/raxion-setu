@@ -141,6 +141,7 @@ import RATION_SETU_LOGO from "../../assets/ration-setu-logo.png";
 import LOGIN_BG from "../../assets/login-bg.png";
 import { isSupabaseConfigured, saveWhatsAppMessage } from "../services/whatsappRepository.js";
 import { findBeneficiary, listDemoBeneficiaries, getBeneficiarySource, fetchBeneficiary } from "../services/beneficiaryRepository.js";
+import { translateText } from "../i18n.js";
 const LOGO_SRC = RATION_SETU_LOGO;
 
 const C = {
@@ -169,7 +170,7 @@ const C = {
    ========================================================================= */
 const dict = {
   appName: { hi: "राशन सेतु", en: "Ration Setu" },
-  tagline: { hi: "राशन प्राप्ति अब सरल।", en: "Ration Lena, Ab Aasan." },
+  tagline: { hi: "राशन प्राप्ति अब सरल।", en: "Getting rations is now simple." },
   usp: { hi: "एक कतार। दो माध्यम। कम प्रतीक्षा।", en: "One Queue. Two Ways. Less Waiting." },
   studentProto: { hi: "छात्र नवाचार प्रारूप", en: "Student Innovation Prototype" },
   getStarted: { hi: "शुरू करें", en: "Get Started" },
@@ -443,17 +444,17 @@ const initialState = {
   queue: initialQueue,
   userTokenId: null, // set once beneficiary books/scans
   notifications: [
-    { icon: "bell", title: { hi: "मासिक हक़ उपलब्ध है", en: "Monthly Entitlement Available" }, body: { hi: "सितंबर 2026 के लिए आपका मासिक हक़ उपलब्ध है।", en: "Your monthly entitlement for September 2026 is available." } },
+    { icon: "bell", title: { hi: "मासिक हक़ उपलब्ध है", en: "Monthly Entitlement Available" }, body: { hi: "दिसंबर 2026 के लिए आपका मासिक हक़ उपलब्ध है।", en: "Your monthly entitlement for December 2026 is available." } },
   ],
   history: [
     {
-      month: { hi: "अगस्त 2026", en: "August 2026" }, token: "A089", status: "completed",
-      date: "14 अगस्त 2026", shop: "FPS-102 · शांति नगर", txnId: "TXN-20260814-089",
+      month: { hi: "नवंबर 2026", en: "November 2026" }, token: "A089", status: "completed",
+      date: "14 नवंबर 2026", shop: "FPS-102 · शांति नगर", txnId: "TXN-20261114-089",
       items: RECEIPT_ITEMS_DEFAULT,
     },
     {
-      month: { hi: "जुलाई 2026", en: "July 2026" }, token: "A052", status: "completed",
-      date: "12 जुलाई 2026", shop: "FPS-102 · शांति नगर", txnId: "TXN-20260712-052",
+      month: { hi: "अक्टूबर 2026", en: "October 2026" }, token: "A052", status: "completed",
+      date: "12 अक्टूबर 2026", shop: "FPS-102 · शांति नगर", txnId: "TXN-20261012-052",
       items: RECEIPT_ITEMS_DEFAULT,
     },
   ],
@@ -481,12 +482,32 @@ function getInitialTheme() {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+function migrateSampleDates(value) {
+  if (typeof value === "string") {
+    return value
+      .replace(/सितंबर/g, "दिसंबर")
+      .replace(/अगस्त/g, "नवंबर")
+      .replace(/जुलाई/g, "अक्टूबर")
+      .replace(/September/g, "December")
+      .replace(/August/g, "November")
+      .replace(/July/g, "October")
+      .replace(/TXN-202609/g, "TXN-202612")
+      .replace(/TXN-202608/g, "TXN-202611")
+      .replace(/TXN-202607/g, "TXN-202610");
+  }
+  if (Array.isArray(value)) return value.map(migrateSampleDates);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, migrateSampleDates(item)]));
+  }
+  return value;
+}
+
 function loadInitialState() {
   if (typeof window === "undefined") return initialState;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (!saved) return initialState;
-    const parsed = JSON.parse(saved);
+    const parsed = migrateSampleDates(JSON.parse(saved));
     const userTokenId = parsed.userTokenId || null;
     return {
       ...initialState,
@@ -603,8 +624,8 @@ function reducer(state, action) {
         pendingDistribution: null,
         completedCount: state.completedCount + 1,
         history: isUserToken && completedToken ? [{
-          month: { hi: "सितंबर 2026", en: "September 2026" }, token: completedToken.id, status: "completed",
-          date: "15 सितंबर 2026", shop: "FPS-102 · शांति नगर", txnId: `TXN-20260915-${completedToken.id}`,
+          month: { hi: "दिसंबर 2026", en: "December 2026" }, token: completedToken.id, status: "completed",
+          date: "15 दिसंबर 2026", shop: "FPS-102 · शांति नगर", txnId: `TXN-20261215-${completedToken.id}`,
           items: action.items || RECEIPT_ITEMS_DEFAULT,
           audit: [auditEntry("वितरण सत्यापित", `टोकन ${pending.tokenId}`), ...state.auditLog],
         }, ...state.history] : state.history,
@@ -650,7 +671,7 @@ function reducer(state, action) {
         desc: action.desc || "",
         tokenRef: action.tokenRef || "",
         status: "submitted",
-        date: "12 सितंबर 2026",
+        date: "12 दिसंबर 2026",
       };
       return { ...state, complaints: [complaint, ...state.complaints] };
     }
@@ -794,15 +815,16 @@ function ScreenHeader({ title, onBack }) {
 }
 
 function Logo({ size = 34 }) {
+  const { t } = useT();
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
       <img
         src={LOGO_SRC}
-        alt="राशन सेतु"
+        alt={t("राशन सेतु")}
         style={{ width: size, height: size, objectFit: "contain", flexShrink: 0, display: "block" }}
       />
       <span style={{ fontFamily: "Poppins, sans-serif", fontWeight: 800, fontSize: size * 0.5, color: C.navy, letterSpacing: -0.3 }}>
-        राशन सेतु
+        {t("राशन सेतु")}
       </span>
     </div>
   );
@@ -854,9 +876,9 @@ function SideNav({ active, onNav, onLogout }) {
   ];
   return (
     <aside className="rs-sidebar">
-      <div className="rs-sidebar-brand"><Logo size={36} /><span className="rs-sidebar-kicker">राज्य सार्वजनिक वितरण सेवाएँ</span></div>
-      <nav className="rs-sidebar-nav" aria-label="मुख्य नेविगेशन">
-        <p className="rs-sidebar-label">नागरिक सेवा</p>
+      <div className="rs-sidebar-brand"><Logo size={36} /><span className="rs-sidebar-kicker">{t("राज्य सार्वजनिक वितरण सेवाएँ")}</span></div>
+      <nav className="rs-sidebar-nav" aria-label={t("मुख्य नेविगेशन")}>
+        <p className="rs-sidebar-label">{t("नागरिक सेवा")}</p>
         {items.map((item) => {
           const Icon = item.icon;
           return <button key={item.key} className={`rs-sidebar-item ${active === item.key ? "is-active" : ""}`} onClick={() => onNav(item.key)}>
@@ -866,30 +888,30 @@ function SideNav({ active, onNav, onLogout }) {
         })}
       </nav>
       <div className="rs-sidebar-bottom">
-        <div className="rs-sidebar-help"><ShieldCheck size={17} /><div><b>सुरक्षित प्रवेश</b><span>सत्यापित लाभार्थी खाता</span></div></div>
+        <div className="rs-sidebar-help"><ShieldCheck size={17} /><div><b>{t("सुरक्षित प्रवेश")}</b><span>{t("सत्यापित लाभार्थी खाता")}</span></div></div>
         <button className="rs-sidebar-logout" onClick={onLogout}><LogOut size={16} /> {t(dict.logout)}</button>
       </div>
     </aside>
   );
 }
 
-function whatsappStatusLabel(status) {
-  return {
+function whatsappStatusLabel(status, lang) {
+  return translateText({
     queued: "कतार में",
     sent: "भेजा गया",
     delivered: "प्राप्त",
     failed: "विफल",
-  }[status] || "स्थिति उपलब्ध नहीं";
+  }[status] || "स्थिति उपलब्ध नहीं", lang);
 }
 
 function AppShell({ children, footer, sidebar, active, onNav, state }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { profile } = useBeneficiary();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [readIds, setReadIds] = useState([]);
   const notificationItems = [
-    ...(state?.notifications || []).map((item, index) => ({ ...item, id: `notice-${index}`, label: item.title?.hi || "सूचना", detail: item.body?.hi || "" })),
-    ...(state?.whatsappMessages || []).map((item) => ({ id: item.id, label: `व्हाट्सऐप संदेश · ${item.contact}`, detail: item.message, status: whatsappStatusLabel(item.status), sentAt: item.sentAt })),
+    ...(state?.notifications || []).map((item, index) => ({ ...item, id: `notice-${index}`, label: t(item.title || "सूचना"), detail: t(item.body || "") })),
+    ...(state?.whatsappMessages || []).map((item) => ({ id: item.id, label: `${t("व्हाट्सऐप संदेश · ")}${t(item.contact)}`, detail: t(item.message), status: whatsappStatusLabel(item.status, lang), sentAt: item.sentAt })),
   ];
   const unreadCount = notificationItems.filter((item) => !readIds.includes(item.id)).length;
   useEffect(() => {
@@ -905,47 +927,47 @@ function AppShell({ children, footer, sidebar, active, onNav, state }) {
         {sidebar && (
           <header className="rs-portal-header">
             <div className="rs-portal-header-title">
-              <span className="rs-portal-breadcrumb">सार्वजनिक वितरण प्रणाली</span>
-              <strong>{t(dict.home)} · लाभार्थी सेवाएँ</strong>
+              <span className="rs-portal-breadcrumb">{t("सार्वजनिक वितरण प्रणाली")}</span>
+                  <strong>{t(dict.home)} · {t("लाभार्थी सेवाएँ")}</strong>
             </div>
             <div className="rs-portal-header-actions">
-              <span className="rs-service-status"><span className="rs-status-dot" /> प्रदर्शन सेवाएँ उपलब्ध</span>
+              <span className="rs-service-status"><span className="rs-status-dot" /> {t("प्रदर्शन सेवाएँ उपलब्ध")}</span>
               <div className="rs-notification-control">
-                <button className="rs-header-icon" type="button" aria-label={`सूचनाएँ${unreadCount ? `, ${unreadCount} अपठित` : ""}`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>
+                <button className="rs-header-icon" type="button" aria-label={`${t("सूचनाएँ")}${unreadCount ? `, ${unreadCount} ${t("अपठित")}` : ""}`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>
                   <Bell size={17} />{unreadCount > 0 && <span className="rs-notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>}
                 </button>
                 {notificationsOpen && (
                   <>
-                    <button className="rs-notification-backdrop" aria-label="सूचनाएँ बंद करें" type="button" onClick={() => setNotificationsOpen(false)} />
-                    <section className="rs-notification-popover" aria-label="सूचना पटल">
-                      <div className="rs-notification-popover-head"><b>सूचनाएँ</b><span>{unreadCount} अपठित</span></div>
+                    <button className="rs-notification-backdrop" aria-label={t("सूचनाएँ बंद करें")} type="button" onClick={() => setNotificationsOpen(false)} />
+                    <section className="rs-notification-popover" aria-label={t("सूचना पटल")}>
+                      <div className="rs-notification-popover-head"><b>{t("सूचनाएँ")}</b><span>{unreadCount} {t("अपठित")}</span></div>
                       <div className="rs-notification-popover-actions">
-                        <button type="button" onClick={() => setReadIds(notificationItems.map((item) => item.id))}>सभी को पढ़ा हुआ चिह्नित करें</button>
-                        <button type="button" onClick={() => setNotificationsOpen(false)}>बंद करें</button>
+                        <button type="button" onClick={() => setReadIds(notificationItems.map((item) => item.id))}>{t("सभी को पढ़ा हुआ चिह्नित करें")}</button>
+                        <button type="button" onClick={() => setNotificationsOpen(false)}>{t("बंद करें")}</button>
                       </div>
                       <div className="rs-notification-list">
-                        {notificationItems.length === 0 && <p className="rs-notification-empty">कोई सूचना नहीं है</p>}
+                        {notificationItems.length === 0 && <p className="rs-notification-empty">{t("कोई सूचना नहीं है")}</p>}
                         {notificationItems.slice(0, 8).map((item) => (
                           <button type="button" key={item.id} className={`rs-notification-item ${readIds.includes(item.id) ? "is-read" : ""}`} onClick={() => setReadIds((ids) => ids.includes(item.id) ? ids : [...ids, item.id])}>
                             <span className="rs-notification-item-icon"><Bell size={14} /></span>
-                            <span><b>{item.label}</b><small>{item.detail}</small><em>{item.sentAt || item.status || "वर्तमान सूचना"}</em></span>
+                            <span><b>{item.label}</b><small>{t(item.detail)}</small><em>{item.sentAt || t(item.status || "वर्तमान सूचना")}</em></span>
                           </button>
                         ))}
                       </div>
-                      <button type="button" className="rs-notification-view-all" onClick={() => { setNotificationsOpen(false); onNav?.("notif"); }}>सभी सूचनाएँ देखें</button>
+                      <button type="button" className="rs-notification-view-all" onClick={() => { setNotificationsOpen(false); onNav?.("notif"); }}>{t("सभी सूचनाएँ देखें")}</button>
                     </section>
                   </>
                 )}
               </div>
-              <div className="rs-header-user"><span className="rs-avatar">{(profile?.name?.hi || "लाभार्थी").charAt(0)}</span><span>{profile?.name?.hi || "लाभार्थी"}</span></div>
+              <div className="rs-header-user"><span className="rs-avatar">{(profile?.name?.[lang] || t("लाभार्थी")).charAt(0)}</span><span>{profile?.name?.[lang] || t("लाभार्थी")}</span></div>
             </div>
           </header>
         )}
         {sidebar && (
-          <nav className="rs-service-nav" aria-label="सेवा नेविगेशन">
-            <span className="rs-service-nav-label">नागरिक सेवाएँ</span>
-            {[["home", "मुख्य पृष्ठ"], ["entitlement", "राशन कार्ड"], ["profile", "वितरण इतिहास"], ["complaints", "सहायता"]].map(([key, label]) => (
-              <button key={key} className={active === key ? "is-current" : ""} type="button" onClick={() => onNav?.(key)}>{label}</button>
+          <nav className="rs-service-nav" aria-label={t("सेवा नेविगेशन")}>
+              <span className="rs-service-nav-label">{t("नागरिक सेवाएँ")}</span>
+              {[["home", "मुख्य पृष्ठ"], ["entitlement", "राशन कार्ड"], ["profile", "वितरण इतिहास"], ["complaints", "सहायता"]].map(([key, label]) => (
+              <button key={key} className={active === key ? "is-current" : ""} type="button" onClick={() => onNav?.(key)}>{t(label)}</button>
             ))}
           </nav>
         )}
@@ -992,25 +1014,25 @@ function SplashScreen({ onStart }) {
   return (
     <div className="rs-public-home">
       <header className="rs-public-header">
-        <div className="rs-public-brand"><img src={LOGO_SRC} alt="राशन सेतु" /><div><strong>राशन सेतु</strong><small>सार्वजनिक वितरण प्रणाली</small></div></div>
-        <nav className="rs-public-nav"><a href="#services">नागरिक सेवाएँ</a><a href="#notices">महत्वपूर्ण सूचना</a><a href="#help">सहायता</a></nav>
-        <div className="rs-public-actions"><button className="rs-public-login" onClick={() => onStart("home")}><User size={15} /> नागरिक प्रवेश</button></div>
+      <div className="rs-public-brand"><img src={LOGO_SRC} alt={t("राशन सेतु")} /><div><strong>{t("राशन सेतु")}</strong><small>{t("सार्वजनिक वितरण प्रणाली")}</small></div></div>
+      <nav className="rs-public-nav"><a href="#services">{t("नागरिक सेवाएँ")}</a><a href="#notices">{t("महत्वपूर्ण सूचना")}</a><a href="#help">{t("सहायता")}</a></nav>
+      <div className="rs-public-actions"><button className="rs-public-login" onClick={() => onStart("home")}><User size={15} /> {t("नागरिक प्रवेश")}</button></div>
       </header>
       <main>
         <section className="rs-public-hero">
-          <div className="rs-public-hero-copy"><span className="rs-public-kicker">सार्वजनिक वितरण प्रणाली · छात्र नवाचार प्रारूप</span><h1>राशन से जुड़ी सेवाएँ<br /><em>एक ही स्थान पर।</em></h1><p>राशन कार्ड और पात्रता देखें, उचित मूल्य दुकान की कतार में शामिल हों तथा वितरण की स्थिति जानें।</p><div className="rs-public-hero-actions"><Btn icon={ArrowRight} onClick={() => onStart("home")}>{t(dict.getStarted)}</Btn><a className="rs-text-action" href="#services">सेवाएँ देखें <ArrowRight size={15} /></a></div></div>
-          <div className="rs-public-hero-panel"><div className="rs-public-panel-top"><span>सेवा स्थिति</span><span className="rs-live"><i /> प्रदर्शन प्रणाली उपलब्ध</span></div><div className="rs-public-stat"><strong>FPS-102</strong><span>आवंटित उचित मूल्य दुकान</span></div><div className="rs-public-stat"><strong>18 मिनट</strong><span>अनुमानित प्रतीक्षा समय</span></div><div className="rs-public-panel-footer"><ShieldCheck size={16} /> पारदर्शी नागरिक सेवा प्रारूप</div></div>
+          <div className="rs-public-hero-copy"><span className="rs-public-kicker">{t("सार्वजनिक वितरण प्रणाली · छात्र नवाचार प्रारूप")}</span><h1>{t("राशन से जुड़ी सेवाएँ")}<br /><em>{t("एक ही स्थान पर।")}</em></h1><p>{t("राशन कार्ड और पात्रता देखें, उचित मूल्य दुकान की कतार में शामिल हों तथा वितरण की स्थिति जानें।")}</p><div className="rs-public-hero-actions"><Btn icon={ArrowRight} onClick={() => onStart("home")}>{t(dict.getStarted)}</Btn><a className="rs-text-action" href="#services">{t("सेवाएँ देखें")} <ArrowRight size={15} /></a></div></div>
+          <div className="rs-public-hero-panel"><div className="rs-public-panel-top"><span>{t("सेवा स्थिति")}</span><span className="rs-live"><i /> {t("प्रदर्शन प्रणाली उपलब्ध")}</span></div><div className="rs-public-stat"><strong>FPS-102</strong><span>{t("आवंटित उचित मूल्य दुकान")}</span></div><div className="rs-public-stat"><strong>18 {t(dict.min)}</strong><span>{t("अनुमानित प्रतीक्षा समय")}</span></div><div className="rs-public-panel-footer"><ShieldCheck size={16} /> {t("पारदर्शी नागरिक सेवा प्रारूप")}</div></div>
         </section>
-        <section className="rs-public-section" id="services"><div className="rs-public-section-heading"><div><span className="rs-public-kicker">नागरिक सेवाएँ</span><h2>आवश्यक सेवाएँ, एक ही स्थान पर</h2></div><span className="rs-section-note">24×7 उपलब्ध</span></div><div className="rs-public-service-grid"><button onClick={() => onStart("entitlement")}><IdCard /><span><b>राशन कार्ड विवरण</b><small>कार्ड, परिवार और ई-केवाईसी की जानकारी</small></span><ArrowRight /></button><button onClick={() => onStart("book")}><Ticket /><span><b>वितरण हेतु समय लें</b><small>ऑनलाइन माध्यम से साझा कतार में जुड़ें</small></span><ArrowRight /></button><button onClick={() => onStart("scan")}><QrCode /><span><b>दुकान पर क्यूआर टोकन</b><small>आवंटित दुकान की कतार में शामिल हों</small></span><ArrowRight /></button><button onClick={() => onStart("profile")}><History /><span><b>वितरण का इतिहास</b><small>रसीद, मात्रा और लेन-देन की स्थिति</small></span><ArrowRight /></button></div></section>
-        <section className="rs-public-lower" id="notices"><div className="rs-public-notice"><div className="rs-public-section-heading"><h2>महत्वपूर्ण सूचना</h2><span className="rs-notice-badge">नागरिकों हेतु</span></div><p>सितंबर 2026 का मासिक खाद्यान्न आवंटन उपलब्ध है। दुकान पर जाने से पहले वहाँ के स्टॉक की स्थिति देखें।</p><button onClick={() => onStart("entitlement")}>अपनी पात्रता देखें <ArrowRight size={15} /></button></div><div className="rs-public-help" id="help"><div className="rs-help-icon"><Phone size={18} /></div><div><span className="rs-public-kicker">सहायता चाहिए?</span><h3>हम आपकी सहायता के लिए उपलब्ध हैं</h3><p>समस्या दर्ज करें या शिकायत की स्थिति देखें।</p></div><button className="rs-text-action" onClick={() => onStart("complaints")} aria-label="शिकायत सहायता खोलें"><ArrowRight size={18} /></button></div></section>
+        <section className="rs-public-section" id="services"><div className="rs-public-section-heading"><div><span className="rs-public-kicker">{t("नागरिक सेवाएँ")}</span><h2>{t("आवश्यक सेवाएँ, एक ही स्थान पर")}</h2></div><span className="rs-section-note">{t("24×7 उपलब्ध")}</span></div><div className="rs-public-service-grid"><button onClick={() => onStart("entitlement")}><IdCard /><span><b>{t("राशन कार्ड विवरण")}</b><small>{t("कार्ड, परिवार और ई-केवाईसी की जानकारी")}</small></span><ArrowRight /></button><button onClick={() => onStart("book")}><Ticket /><span><b>{t("वितरण हेतु समय लें")}</b><small>{t("ऑनलाइन माध्यम से साझा कतार में जुड़ें")}</small></span><ArrowRight /></button><button onClick={() => onStart("scan")}><QrCode /><span><b>{t("दुकान पर क्यूआर टोकन")}</b><small>{t("आवंटित दुकान की कतार में शामिल हों")}</small></span><ArrowRight /></button><button onClick={() => onStart("profile")}><History /><span><b>{t("वितरण का इतिहास")}</b><small>{t("रसीद, मात्रा और लेन-देन की स्थिति")}</small></span><ArrowRight /></button></div></section>
+        <section className="rs-public-lower" id="notices"><div className="rs-public-notice"><div className="rs-public-section-heading"><h2>{t("महत्वपूर्ण सूचना")}</h2><span className="rs-notice-badge">{t("नागरिकों हेतु")}</span></div><p>{t("दिसंबर 2026 का मासिक खाद्यान्न आवंटन उपलब्ध है। दुकान पर जाने से पहले वहाँ के स्टॉक की स्थिति देखें।")}</p><button onClick={() => onStart("entitlement")}>{t("अपनी पात्रता देखें")} <ArrowRight size={15} /></button></div><div className="rs-public-help" id="help"><div className="rs-help-icon"><Phone size={18} /></div><div><span className="rs-public-kicker">{t("सहायता चाहिए?")}</span><h3>{t("हम आपकी सहायता के लिए उपलब्ध हैं")}</h3><p>{t("समस्या दर्ज करें या शिकायत की स्थिति देखें।")}</p></div><button className="rs-text-action" onClick={() => onStart("complaints")} aria-label={t("शिकायत सहायता खोलें")}><ArrowRight size={18} /></button></div></section>
       </main>
-      <footer className="rs-public-footer"><span>{t(dict.studentProto)} · {t(dict.disclaimerShort)}</span><span>राशन सेतु · सार्वजनिक वितरण प्रणाली</span></footer>
+      <footer className="rs-public-footer"><span>{t(dict.studentProto)} · {t(dict.disclaimerShort)}</span><span>{t("राशन सेतु")} · {t("सार्वजनिक वितरण प्रणाली")}</span></footer>
     </div>
   );
 }
 
 function LoginScreen({ onDone }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [step, setStep] = useState(0); // 0 mobile, 1 otp, 2 card, done
   const [mobile, setMobile] = useState("");
   const [otp, setOtp] = useState("");
@@ -1026,15 +1048,15 @@ function LoginScreen({ onDone }) {
       {/* Background layer — blurred, ONLY on this screen. Not applied to any sibling/child content. */}
       <div className="rs-auth-card">
         <Logo size={38} />
-        <div className="rs-auth-heading"><span>नागरिक सेवा</span><h2>{t(dict.welcome)}</h2><p>राशन कार्ड और वितरण संबंधी सेवाओं के लिए प्रवेश करें।</p></div>
-        <div className="rs-demo-help-panel" role="region" aria-label="प्रदर्शन हेतु लाभार्थी खाते">
-          <b>त्वरित प्रवेश · प्रदर्शन हेतु लाभार्थी चुनें</b>
-          <small>प्रवेश के बाद चुनी गई सेवा सीधे खुलेगी। यह वास्तविक प्रमाणीकरण नहीं है।</small>
+        <div className="rs-auth-heading"><span>{t("नागरिक सेवा")}</span><h2>{t(dict.welcome)}</h2><p>{t("राशन कार्ड और वितरण संबंधी सेवाओं के लिए प्रवेश करें।")}</p></div>
+        <div className="rs-demo-help-panel" role="region" aria-label={t("प्रदर्शन हेतु लाभार्थी खाते")}>
+          <b>{t("त्वरित प्रवेश · प्रदर्शन हेतु लाभार्थी चुनें")}</b>
+          <small>{t("प्रवेश के बाद चुनी गई सेवा सीधे खुलेगी। यह वास्तविक प्रमाणीकरण नहीं है।")}</small>
           {demoProfiles.map((item) => <button type="button" key={item.id} onClick={() => onDone(item)}>
-            <strong>{item.name.hi}</strong><span>{item.id} · +91 {item.mobile} · {item.cardNo}</span>
+            <strong>{item.name[lang]}</strong><span>{item.id} · +91 {item.mobile} · {item.cardNo}</span>
           </button>)}
         </div>
-        <p style={{ margin: "12px 0", textAlign: "center", color: C.grey, fontSize: 12 }}>या मोबाइल नंबर से प्रवेश करें</p>
+        <p style={{ margin: "12px 0", textAlign: "center", color: C.grey, fontSize: 12 }}>{t("या मोबाइल नंबर से प्रवेश करें")}</p>
 
         {step === 0 && (
           <div>
@@ -1075,14 +1097,14 @@ function LoginScreen({ onDone }) {
                 if (found) { setMatches([]); onDone(found); }
                 else setMatches(beneficiaries.filter((item) => item.id.includes(card.toUpperCase()) || item.cardNo.includes(card)));
               } catch (error) {
-                setLookupError("लाभार्थी सेवा उपलब्ध नहीं है। BEN-001 से BEN-012 तक के प्रदर्शन खाते आज़माएँ।");
+                setLookupError(t("लाभार्थी सेवा उपलब्ध नहीं है। BEN-001 से BEN-012 तक के प्रदर्शन खाते आज़माएँ।"));
               } finally { setLookingUp(false); }
             }}>{t(dict.continue)}</Btn>
-            {matches.length > 0 && <div className="rs-beneficiary-picker" aria-label="लाभार्थी के प्रदर्शन खाते">
-              <p>लाभार्थी का प्रदर्शन खाता चुनें</p>
-              {matches.map((item) => <button type="button" key={item.id} onClick={() => onDone(item)}><b>{item.id}</b><span>{item.name.hi} · {item.cardNo}</span></button>)}
+            {matches.length > 0 && <div className="rs-beneficiary-picker" aria-label={t("लाभार्थी के प्रदर्शन खाते")}>
+              <p>{t("लाभार्थी का प्रदर्शन खाता चुनें")}</p>
+              {matches.map((item) => <button type="button" key={item.id} onClick={() => onDone(item)}><b>{item.id}</b><span>{item.name[lang]} · {item.cardNo}</span></button>)}
             </div>}
-            <p style={{ fontSize: 11, color: C.grey, margin: "12px 0 0" }}>उपलब्ध प्रदर्शन खाते: BEN-001 से BEN-012 तक।</p>
+            <p style={{ fontSize: 11, color: C.grey, margin: "12px 0 0" }}>{t("उपलब्ध प्रदर्शन खाते: BEN-001 से BEN-012 तक।")}</p>
             {lookupError && <p role="alert" style={{ fontSize: 11.5, color: C.red, margin: "8px 0 0" }}>{lookupError}</p>}
           </div>
         )}
@@ -1124,10 +1146,10 @@ function DealerLoginScreen({ onLogin }) {
           <h2 style={{ fontFamily: "Poppins, sans-serif", color: C.navy, fontSize: 22, margin: "14px 0 5px" }}>{t(dict.dealerLogin)}</h2>
           <p style={{ color: C.grey, fontSize: 12.5, margin: 0 }}>{t(dict.officialPortal)}</p>
         </div>
-        <div className="rs-demo-help-panel" role="region" aria-label="प्रदर्शन हेतु दुकान संचालक खाते">
-          <b>त्वरित प्रवेश · प्रदर्शन हेतु खाता चुनें</b>
+        <div className="rs-demo-help-panel" role="region" aria-label={t("प्रदर्शन हेतु दुकान संचालक खाते")}>
+          <b>{t("त्वरित प्रवेश · प्रदर्शन हेतु खाता चुनें")}</b>
           {demoAccounts.map((account) => <button type="button" key={account.id} onClick={() => { setDealerId(account.id); setPin(account.pin); onLogin(); }}>
-            <strong>{account.name} · {account.shop}</strong><span>पहचान संख्या {account.id} · पिन {account.pin}</span>
+            <strong>{t(account.name)} · {t(account.shop)}</strong><span>{t("पहचान संख्या")} {account.id} · {t("पिन")} {account.pin}</span>
           </button>)}
         </div>
         <label style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: C.grey, marginBottom: 7 }}>{t(dict.dealerId)}</label>
@@ -1148,7 +1170,7 @@ function DealerLoginScreen({ onLogin }) {
           autoComplete="current-password"
           className="rs-auth-input"
         />
-        <p style={{ color: C.grey, fontSize: 11.5, margin: "0 0 16px" }}>यह प्रदर्शन संस्करण है; वास्तविक दुकान संचालक प्रमाणीकरण उपलब्ध नहीं है।</p>
+        <p style={{ color: C.grey, fontSize: 11.5, margin: "0 0 16px" }}>{t("यह प्रदर्शन संस्करण है; वास्तविक दुकान संचालक प्रमाणीकरण उपलब्ध नहीं है।")}</p>
         {error && <p role="alert" style={{ color: C.red, fontSize: 12.5, margin: "0 0 12px" }}>{error}</p>}
         <Btn full icon={ShieldCheck} disabled={!dealerId.trim() || pin.length !== 4} onClick={submit}>{t(dict.dealerSignIn)}</Btn>
       </Card>
@@ -1157,6 +1179,7 @@ function DealerLoginScreen({ onLogin }) {
 }
 
 function AdminLoginScreen({ onLogin }) {
+  const { t } = useT();
   const [adminId, setAdminId] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -1173,7 +1196,7 @@ function AdminLoginScreen({ onLogin }) {
       onLogin();
       return;
     }
-    setError("प्रशासनिक खाते का विवरण सही नहीं है। कृपया पहचान संख्या और पासवर्ड जाँचें।");
+    setError(t("प्रशासनिक खाते का विवरण सही नहीं है। कृपया पहचान संख्या और पासवर्ड जाँचें।"));
   };
 
   return (
@@ -1181,17 +1204,17 @@ function AdminLoginScreen({ onLogin }) {
       <Card style={{ padding: 24, maxWidth: 440, width: "100%" }}>
         <div className="rs-auth-heading rs-auth-dealer-heading">
           <Logo size={52} />
-          <h2 style={{ fontFamily: "Poppins, sans-serif", color: C.navy, fontSize: 22, margin: "14px 0 5px" }}>प्रशासनिक प्रवेश</h2>
-          <p style={{ color: C.grey, fontSize: 12.5, margin: 0 }}>वितरण और आपूर्ति संबंधी विवरण देखें</p>
+          <h2 style={{ fontFamily: "Poppins, sans-serif", color: C.navy, fontSize: 22, margin: "14px 0 5px" }}>{t("प्रशासनिक प्रवेश")}</h2>
+          <p style={{ color: C.grey, fontSize: 12.5, margin: 0 }}>{t("वितरण और आपूर्ति संबंधी विवरण देखें")}</p>
         </div>
-        <div className="rs-demo-help-panel" role="region" aria-label="प्रदर्शन हेतु प्रशासनिक खाते">
-          <b>त्वरित प्रवेश · प्रदर्शन हेतु खाता चुनें</b>
+        <div className="rs-demo-help-panel" role="region" aria-label={t("प्रदर्शन हेतु प्रशासनिक खाते")}>
+          <b>{t("त्वरित प्रवेश · प्रदर्शन हेतु खाता चुनें")}</b>
           {demoAccounts.map((account) => <button type="button" key={account.id} onClick={() => { setAdminId(account.id); setPassword(account.password); onLogin(); }}>
-            <strong>{account.name} · {account.role}</strong><span>पहचान संख्या {account.id} · पासवर्ड {account.password}</span>
+            <strong>{t(account.name)} · {t(account.role)}</strong><span>{t("पहचान संख्या")} {account.id} · {t("पासवर्ड")} {account.password}</span>
           </button>)}
         </div>
         <form onSubmit={submit}>
-          <label htmlFor="admin-id" style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: C.grey, marginBottom: 7 }}>प्रशासनिक पहचान संख्या</label>
+          <label htmlFor="admin-id" style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: C.grey, marginBottom: 7 }}>{t("प्रशासनिक पहचान संख्या")}</label>
           <input
             id="admin-id"
             value={adminId}
@@ -1201,28 +1224,28 @@ function AdminLoginScreen({ onLogin }) {
             className="rs-auth-input"
             aria-invalid={Boolean(error)}
           />
-          <label htmlFor="admin-password" style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: C.grey, margin: "14px 0 7px" }}>पासवर्ड</label>
+          <label htmlFor="admin-password" style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: C.grey, margin: "14px 0 7px" }}>{t("पासवर्ड")}</label>
           <div className="rs-auth-input-row">
             <input
               id="admin-password"
               value={password}
               onChange={(event) => { setPassword(event.target.value); setError(""); }}
-              placeholder="पासवर्ड दर्ज करें"
+              placeholder={t("पासवर्ड दर्ज करें")}
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               className="rs-auth-input"
               aria-invalid={Boolean(error)}
             />
-            <button type="button" onClick={() => setShowPassword((visible) => !visible)}             aria-label={showPassword ? "पासवर्ड छिपाएँ" : "पासवर्ड दिखाएँ"} style={{ border: 0, background: "transparent", color: C.indigo, cursor: "pointer", fontSize: 11, fontWeight: 700 }}>
-            {showPassword ? "छिपाएँ" : "दिखाएँ"}
+            <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? t("पासवर्ड छिपाएँ") : t("पासवर्ड दिखाएँ")} style={{ border: 0, background: "transparent", color: C.indigo, cursor: "pointer", fontSize: 11, fontWeight: 700 }}>
+            {showPassword ? t("छिपाएँ") : t("दिखाएँ")}
             </button>
           </div>
-          <div className="rs-demo-badge" style={{ display: "block", marginBottom: 14 }}>केवल प्रदर्शन हेतु · ऊपर दिए खाते चुनें</div>
+          <div className="rs-demo-badge" style={{ display: "block", marginBottom: 14 }}>{t("केवल प्रदर्शन हेतु · ऊपर दिए खाते चुनें")}</div>
           {error && <p role="alert" style={{ color: C.red, fontSize: 12.5, margin: "0 0 12px" }}>{error}</p>}
-          <Btn full icon={ShieldCheck} disabled={!adminId.trim() || !password} type="submit">प्रशासनिक कक्ष में प्रवेश करें</Btn>
+          <Btn full icon={ShieldCheck} disabled={!adminId.trim() || !password} type="submit">{t("प्रशासनिक कक्ष में प्रवेश करें")}</Btn>
         </form>
         <p style={{ color: C.grey, fontSize: 11, lineHeight: 1.5, margin: "14px 0 0" }}>
-          इस प्रारूप में केवल नमूना खाते हैं; वास्तविक सरकारी प्रमाणीकरण उपलब्ध नहीं है।
+          {t("इस प्रारूप में केवल नमूना खाते हैं; वास्तविक सरकारी प्रमाणीकरण उपलब्ध नहीं है।")}
         </p>
       </Card>
     </div>
@@ -1241,13 +1264,13 @@ function HomeScreen({ state, dispatch, onNav, lang }) {
     <div style={{ padding: "18px 18px 12px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <Logo size={32} />
-        <button type="button" className="rs-text-action" onClick={() => onNav("complaints")}><Phone size={14} /> सहायता</button>
+        <button type="button" className="rs-text-action" onClick={() => onNav("complaints")}><Phone size={14} /> {t("सहायता")}</button>
       </div>
 
       <div className="rs-home-hero">
         <div>
-          <span className="rs-eyebrow">सितंबर 2026 · सेवा सारांश</span>
-          <h1>{t(dict.namaste)}, {profile?.name?.[lang] || "सीमा देवी"} <span aria-hidden="true">👋</span></h1>
+          <span className="rs-eyebrow">{t("दिसंबर 2026 · सेवा सारांश")}</span>
+          <h1>{t(dict.namaste)}, {profile?.name?.[lang] || t("सीमा देवी")} <span aria-hidden="true">👋</span></h1>
           <p>{t(dict.usp)}</p>
         </div>
         <div className="rs-hero-mark"><Wheat size={25} /></div>
@@ -1263,7 +1286,7 @@ function HomeScreen({ state, dispatch, onNav, lang }) {
           </div>
           <div>
             <p style={{ fontSize: 10.5, color: C.grey, margin: 0 }}>{t(dict.assignedFps)}</p>
-            <p style={{ fontSize: 14, fontWeight: 700, color: C.navy, margin: "2px 0 0" }}>{profile?.fps?.code}, {profile?.fps?.name}</p>
+            <p style={{ fontSize: 14, fontWeight: 700, color: C.navy, margin: "2px 0 0" }}>{profile?.fps?.code}, {t(profile?.fps?.name)}</p>
           </div>
         </div>
       </Card>
@@ -1387,7 +1410,7 @@ function EntitlementScreen({ onBack, onNav }) {
           <Btn full size="sm" variant="ghost" icon={Users} onClick={() => onNav("family")}>{t(dict.viewFamily)}</Btn>
         )}
 
-        <p style={{ fontSize: 12.5, color: C.grey, margin: "18px 0 4px" }}>सितंबर 2026 · {t(dict.familyMembers)}: {profile?.familyCount || CARD_INFO.familyCount}</p>
+        <p style={{ fontSize: 12.5, color: C.grey, margin: "18px 0 4px" }}>{t("दिसंबर 2026")} · {t(dict.familyMembers)}: {profile?.familyCount || CARD_INFO.familyCount}</p>
         <p style={{ fontSize: 11.5, fontWeight: 700, color: C.grey, letterSpacing: 0.3, margin: "12px 0 10px" }}>{t(dict.entQty)}</p>
         <div style={{ background: C.goldBg, borderRadius: 12, padding: 11, display: "flex", gap: 8, marginBottom: 12 }}>
           <AlertTriangle size={15} color="#8A6410" style={{ flexShrink: 0 }} />
@@ -1432,7 +1455,7 @@ function EntitlementScreen({ onBack, onNav }) {
 }
 
 function FamilyScreen({ onBack }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { profile } = useBeneficiary();
   return (
     <div>
@@ -1445,7 +1468,7 @@ function FamilyScreen({ onBack }) {
                 <User size={17} color={C.navy} />
               </div>
               <div>
-                <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 14 }}>{typeof m.name === "string" ? m.name : m.name.hi}</p>
+                <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 14 }}>{t(typeof m.name === "string" ? m.name : m.name[lang])}</p>
                 <p style={{ margin: "2px 0 0", fontSize: 11.5, color: C.grey }}>{t(dict[m.relKey])} · {t(dict.age)} {m.age}</p>
               </div>
             </div>
@@ -1471,8 +1494,8 @@ function ReceiptScreen({ receipt, onBack, lang }) {
         <Card style={{ marginBottom: 16 }}>
           <Row label={t(dict.transactionId)} value={receipt.txnId} />
           <Row label={t(dict.token)} value={receipt.token} />
-          <Row label={t(dict.date)} value={receipt.date} />
-          <Row label={t(dict.shop)} value={receipt.shop} last />
+          <Row label={t(dict.date)} value={t(receipt.date)} />
+          <Row label={t(dict.shop)} value={t(receipt.shop)} last />
         </Card>
         <p style={{ fontSize: 11.5, fontWeight: 700, color: C.grey, letterSpacing: 0.3, margin: "0 0 10px" }}>{t(dict.itemsDistributed)}</p>
         <Card style={{ marginBottom: 16 }}>
@@ -1591,7 +1614,7 @@ function BookTokenScreen({ state, dispatch, onBack, onBooked }) {
       <div style={{ padding: "8px 18px" }}>
         <Card style={{ marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 14.5 }}>{profile?.fps?.code} · {profile?.fps?.name}</p>
+            <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 14.5 }}>{profile?.fps?.code} · {t(profile?.fps?.name)}</p>
             <p style={{ margin: "3px 0 0", fontSize: 12, color: C.grey }}>{t(dict.nowServing)}: A120 · {t(dict.estWait)} 18 {t(dict.min)}</p>
           </div>
           <StatusPill status="serving" />
@@ -1605,7 +1628,7 @@ function BookTokenScreen({ state, dispatch, onBack, onBooked }) {
               border: `1.5px solid ${selected === s ? C.navy : C.greyLine}`,
               background: selected === s ? C.navy : C.white, color: selected === s ? C.white : C.navy,
             }}>
-              {s}
+              {t(s)}
             </button>
           ))}
         </div>
@@ -1613,9 +1636,9 @@ function BookTokenScreen({ state, dispatch, onBack, onBooked }) {
 
         {activeToken ? (
           <Card style={{ border: `1px solid ${C.gold}`, background: C.goldBg }}>
-            <p style={{ margin: "0 0 6px", color: C.navy, fontSize: 13, fontWeight: 800 }}>एक सक्रिय टोकन पहले से मौजूद है</p>
+            <p style={{ margin: "0 0 6px", color: C.navy, fontSize: 13, fontWeight: 800 }}>{t("एक सक्रिय टोकन पहले से मौजूद है")}</p>
             <p style={{ margin: "0 0 12px", color: C.grey, fontSize: 12, lineHeight: 1.45 }}>
-              टोकन <b style={{ color: C.navy }}>{activeToken.id}</b> अभी {activeToken.status === "serving" ? "सेवा में है" : "सक्रिय है"}। नया टोकन लेने से पहले इसे रद्द करें।
+              {t("टोकन")} <b style={{ color: C.navy }}>{activeToken.id}</b> {t(activeToken.status === "serving" ? "अभी सेवा में है" : "अभी सक्रिय है")} {t("नया टोकन लेने से पहले इसे रद्द करें।")}
             </p>
             <Btn full variant="danger" icon={AlertTriangle} onClick={() => {
               if (window.confirm(t(dict.cancelTokenConfirm))) dispatch({ type: "CANCEL_TOKEN", beneficiaryId: profile?.id });
@@ -1661,7 +1684,7 @@ function ScanScreen({ state, dispatch, onBack, onDone }) {
               <CheckCircle2 size={19} /> {t(dict.fpsVerified)}
             </div>
             <Card style={{ marginBottom: 16 }}>
-              <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 15 }}>{profile?.fps?.code} · {profile?.fps?.name}</p>
+              <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 15 }}>{profile?.fps?.code} · {t(profile?.fps?.name)}</p>
               <p style={{ margin: "6px 0 0", fontSize: 12.5, color: C.grey }}>{t(dict.nowServing)}: A120 · {t(dict.estWait)} 18 {t(dict.min)}</p>
             </Card>
             <Btn full icon={UserCheck} onClick={() => setPhase("details")}>{t(dict.verifyDetails)}</Btn>
@@ -1677,9 +1700,9 @@ function ScanScreen({ state, dispatch, onBack, onDone }) {
             </Card>
             {activeToken ? (
               <Card style={{ border: `1px solid ${C.gold}`, background: C.goldBg }}>
-                <p style={{ margin: "0 0 6px", color: C.navy, fontSize: 13, fontWeight: 800 }}>एक सक्रिय टोकन पहले से मौजूद है</p>
+                <p style={{ margin: "0 0 6px", color: C.navy, fontSize: 13, fontWeight: 800 }}>{t("एक सक्रिय टोकन पहले से मौजूद है")}</p>
                 <p style={{ margin: "0 0 12px", color: C.grey, fontSize: 12, lineHeight: 1.45 }}>
-                  दुकान पर नया क्यूआर टोकन लेने से पहले टोकन <b style={{ color: C.navy }}>{activeToken.id}</b> रद्द करें।
+                  {t("दुकान पर नया क्यूआर टोकन लेने से पहले टोकन")} <b style={{ color: C.navy }}>{activeToken.id}</b> {t("रद्द करें।")}
                 </p>
                 <Btn full variant="danger" icon={AlertTriangle} onClick={() => {
                   if (window.confirm(t(dict.cancelTokenConfirm))) dispatch({ type: "CANCEL_TOKEN", beneficiaryId: profile?.id });
@@ -1755,7 +1778,7 @@ function MyTokenScreen({ state, dispatch, onBack, onNav }) {
           <Row label={t(dict.nowServing)} value={serving ? serving.id : "—"} />
           <Row label={t(dict.peopleAhead)} value={ahead} />
           <Row label={t(dict.estWait)} value={`${ahead * 6} ${t(dict.min)}`} />
-          <Row label={t(dict.assignedFps)} value={`${profile?.fps?.code} · ${profile?.fps?.name}`} last />
+          <Row label={t(dict.assignedFps)} value={`${profile?.fps?.code} · ${t(profile?.fps?.name)}`} last />
         </Card>
 
         <div style={{ display: "flex", gap: 10 }}>
@@ -1866,10 +1889,10 @@ function NotifScreen({ state }) {
             </div>
             <div style={{ minWidth: 0 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-                <p style={{ margin: "0 0 3px", fontWeight: 700, fontSize: 13.5, color: C.navy }}>व्हाट्सऐप सूचना · {item.contact}</p>
-                <span className={`rs-wa-status ${item.status}`}>{whatsappStatusLabel(item.status)}</span>
+                <p style={{ margin: "0 0 3px", fontWeight: 700, fontSize: 13.5, color: C.navy }}>{t("व्हाट्सऐप सूचना · ")}{t(item.contact)}</p>
+                <span className={`rs-wa-status ${item.status}`}>{whatsappStatusLabel(item.status, lang)}</span>
               </div>
-              <p style={{ margin: 0, fontSize: 12.5, color: C.grey, lineHeight: 1.4 }}>{item.message}</p>
+              <p style={{ margin: 0, fontSize: 12.5, color: C.grey, lineHeight: 1.4 }}>{t(item.message)}</p>
               <p style={{ margin: "5px 0 0", fontSize: 10.5, color: C.grey }}>{item.number} · {item.sentAt}</p>
             </div>
           </Card>
@@ -1884,7 +1907,7 @@ function ProfileScreen({ state, onLogout, lang, onViewReceipt }) {
   const { profile } = useBeneficiary();
   const history = (profile?.history || state.history).map((item) => ({
     ...item,
-    month: typeof item.month === "string" ? { en: item.month, hi: item.month } : item.month,
+    month: typeof item.month === "string" ? { en: t(item.month), hi: item.month } : item.month,
   }));
   return (
     <div>
@@ -1895,7 +1918,7 @@ function ProfileScreen({ state, onLogout, lang, onViewReceipt }) {
             <User size={22} color={C.navy} />
           </div>
           <div>
-            <p style={{ margin: 0, fontWeight: 700, fontSize: 15, color: C.navy }}>{profile?.name?.[lang] || "सीमा देवी"}</p>
+            <p style={{ margin: 0, fontWeight: 700, fontSize: 15, color: C.navy }}>{profile?.name?.[lang] || t("सीमा देवी")}</p>
             <p style={{ margin: "2px 0 0", fontSize: 12, color: C.grey }}>{profile?.id} · {profile?.cardNo}</p>
           </div>
         </Card>
@@ -1907,7 +1930,7 @@ function ProfileScreen({ state, onLogout, lang, onViewReceipt }) {
           <Card key={i} style={{ marginBottom: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: h.txnId ? 10 : 0 }}>
               <div>
-                <p style={{ margin: 0, fontWeight: 700, fontSize: 13.5, color: C.navy }}>{h.month[lang]}</p>
+                <p style={{ margin: 0, fontWeight: 700, fontSize: 13.5, color: C.navy }}>{t(h.month[lang])}</p>
                 <p style={{ margin: "2px 0 0", fontSize: 11.5, color: C.grey }}>{t(dict.token)} {h.token}</p>
               </div>
               <StatusPill status="completed" />
@@ -2025,23 +2048,23 @@ function OperationsPortalFrame({ children, onLogout, portal = "dealer" }) {
   const { t } = useT();
   const isAdmin = portal === "admin";
   const links = isAdmin ? [
-    { label: "संचालन सारांश", icon: LayoutDashboard, active: true, target: "admin-overview" },
-    { label: "भंडार एवं आवंटन", icon: Package, target: "admin-stock" },
-    { label: "वितरण विश्लेषण", icon: BarChart3, target: "admin-insights" },
-    { label: "संदेश सेवा", icon: Bell, target: "communications" },
+    { label: t("संचालन सारांश"), icon: LayoutDashboard, active: true, target: "admin-overview" },
+    { label: t("भंडार एवं आवंटन"), icon: Package, target: "admin-stock" },
+    { label: t("वितरण विश्लेषण"), icon: BarChart3, target: "admin-insights" },
+    { label: t("संदेश सेवा"), icon: Bell, target: "communications" },
   ] : [
-    { label: "संचालन सारांश", icon: LayoutDashboard, active: true, target: "dealer-overview" },
-    { label: "कतार प्रबंधन", icon: Users, target: "dealer-queue" },
-    { label: "भंडार की स्थिति", icon: Package, target: "dealer-stock" },
-    { label: "वितरण पंजी", icon: ClipboardCheck, target: "dealer-register" },
+    { label: t("संचालन सारांश"), icon: LayoutDashboard, active: true, target: "dealer-overview" },
+    { label: t("कतार प्रबंधन"), icon: Users, target: "dealer-queue" },
+    { label: t("भंडार की स्थिति"), icon: Package, target: "dealer-stock" },
+    { label: t("वितरण पंजी"), icon: ClipboardCheck, target: "dealer-register" },
   ];
   return (
     <div className="rs-ops-shell">
       <aside className="rs-ops-sidebar">
-        <div className="rs-ops-brand"><Logo size={38} /><span>{isAdmin ? "प्रशासनिक कक्ष" : "दुकान संचालक कक्ष"}</span></div>
-        <div className="rs-ops-location"><span className="rs-status-dot" /> {isAdmin ? "राज्य आपूर्ति नियंत्रण" : "FPS-102"} <small>{isAdmin ? "जिला संचालन" : "शांति नगर"}</small></div>
-        <nav className="rs-ops-nav" aria-label={`${isAdmin ? "प्रशासन" : "दुकान संचालक"} नेविगेशन`}>
-          <p>{isAdmin ? "नियंत्रण कक्ष" : "संचालन"}</p>
+        <div className="rs-ops-brand"><Logo size={38} /><span>{t(isAdmin ? "प्रशासनिक कक्ष" : "दुकान संचालक कक्ष")}</span></div>
+        <div className="rs-ops-location"><span className="rs-status-dot" /> {t(isAdmin ? "राज्य आपूर्ति नियंत्रण" : "FPS-102")} <small>{t(isAdmin ? "जिला संचालन" : "शांति नगर")}</small></div>
+        <nav className="rs-ops-nav" aria-label={`${t(isAdmin ? "प्रशासन" : "दुकान संचालक")} ${t("नेविगेशन")}`}>
+          <p>{t(isAdmin ? "नियंत्रण कक्ष" : "संचालन")}</p>
           {links.map(({ label, icon: Icon, active, target }) => (
             <button key={label} className={active ? "is-active" : ""} type="button" onClick={() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
               <Icon size={17} /> <span>{label}</span>
@@ -2049,30 +2072,30 @@ function OperationsPortalFrame({ children, onLogout, portal = "dealer" }) {
           ))}
         </nav>
         <div className="rs-ops-bottom">
-          <div className="rs-ops-security"><ShieldCheck size={17} /><span><b>सुरक्षित सत्र</b><small>अभी-अभी समन्वय हुआ</small></span></div>
+          <div className="rs-ops-security"><ShieldCheck size={17} /><span><b>{t("सुरक्षित सत्र")}</b><small>{t("अभी-अभी समन्वय हुआ")}</small></span></div>
           <button type="button" onClick={onLogout}><LogOut size={16} /> {t(dict.logout)}</button>
         </div>
       </aside>
       <main className="rs-ops-main">
         <header className="rs-ops-header">
           <div>
-            <span className="rs-portal-breadcrumb">सार्वजनिक वितरण प्रणाली / {isAdmin ? "प्रशासन" : "दुकान संचालक"}</span>
-            <h1>{isAdmin ? "प्रशासनिक संचालन सारांश" : "दुकान संचालन सारांश"}</h1>
+            <span className="rs-portal-breadcrumb">{t("सार्वजनिक वितरण प्रणाली")} / {t(isAdmin ? "प्रशासन" : "दुकान संचालक")}</span>
+            <h1>{t(isAdmin ? "प्रशासनिक संचालन सारांश" : "दुकान संचालन सारांश")}</h1>
           </div>
           <div className="rs-ops-header-actions">
-            <span className="rs-service-status"><span className="rs-status-dot" /> {isAdmin ? "प्रदर्शन प्रणाली" : "सेवा उपलब्ध"}</span>
-            <button className="rs-header-icon" type="button" aria-label="सूचनाएँ"><Bell size={17} /></button>
-            <div className="rs-header-user"><span className="rs-avatar">द</span><span>दुकान संचालक</span></div>
+            <span className="rs-service-status"><span className="rs-status-dot" /> {t(isAdmin ? "प्रदर्शन प्रणाली" : "सेवा उपलब्ध")}</span>
+            <button className="rs-header-icon" type="button" aria-label={t("सूचनाएँ")}><Bell size={17} /></button>
+            <div className="rs-header-user"><span className="rs-avatar">{t("दुकान संचालक").charAt(0)}</span><span>{t("दुकान संचालक")}</span></div>
           </div>
         </header>
         <div className="rs-ops-subnav">
-          <span>{isAdmin ? "नियंत्रण कक्ष · 15 सितंबर 2026" : "आज · 15 सितंबर 2026"}</span>
+          <span>{t(isAdmin ? "नियंत्रण कक्ष · 15 दिसंबर 2026" : "आज · 15 दिसंबर 2026")}</span>
           <span className="rs-subnav-divider" />
-          <span>{isAdmin ? "सभी जिला क्षेत्र" : "वितरण समय 09:00–17:00"}</span>
+          <span>{t(isAdmin ? "सभी जिला क्षेत्र" : "वितरण समय 09:00–17:00")}</span>
           <span className="rs-subnav-spacer" />
-          <button type="button"><RefreshCw size={13} /> जानकारी अद्यतन करें</button>
+          <button type="button"><RefreshCw size={13} /> {t("जानकारी अद्यतन करें")}</button>
         </div>
-        <nav className="rs-ops-mobile-nav" aria-label={`${isAdmin ? "प्रशासन" : "दुकान संचालक"} सेवा नेविगेशन`}>
+        <nav className="rs-ops-mobile-nav" aria-label={`${t(isAdmin ? "प्रशासन" : "दुकान संचालक")} ${t("सेवा नेविगेशन")}`}>
           {links.map(({ label, icon: Icon, target }) => (
             <button key={target} type="button" onClick={() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
               <Icon size={15} /> {label}
@@ -2156,7 +2179,7 @@ function DealerDashboard({ state, dispatch, lang, onLogout }) {
         <Logo size={36} />
         <div style={{ textAlign: "right" }}>
           <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 14 }}>{t(dict.officialPortal)}</p>
-          <p style={{ margin: 0, fontSize: 12, color: C.grey }}>FPS-102 · शांति नगर</p>
+          <p style={{ margin: 0, fontSize: 12, color: C.grey }}>{t("FPS-102 · शांति नगर")}</p>
         </div>
       </div>
 
@@ -2171,7 +2194,7 @@ function DealerDashboard({ state, dispatch, lang, onLogout }) {
         <StatBox label={t(dict.onlineTokensLbl)} value={onlineCount} accent={C.infoText} />
         <StatBox label={t(dict.qrTokensLbl)} value={qrCount} accent={C.warningText} />
         <StatBox label={t(dict.serving)} value={servingCount} accent={C.green} />
-        <StatBox label={t(dict.estCompletion)} value={"1:20 अपराह्न"} />
+        <StatBox label={t(dict.estCompletion)} value={t("1:20 अपराह्न")} />
       </div>
 
       <div className="rs-dealer-grid" style={{ display: "grid", gap: 18, alignItems: "start" }}>
@@ -2179,7 +2202,7 @@ function DealerDashboard({ state, dispatch, lang, onLogout }) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
             <p style={{ fontSize: 12, fontWeight: 700, color: C.grey, letterSpacing: 0.4, margin: 0 }}>{t(dict.liveQueueTitle)}</p>
             <div style={{ display: "flex", gap: 8 }}>
-              <Btn size="sm" variant="outline" icon={QrCode} onClick={() => dispatch({ type: "GENERATE_QR_TOKEN", beneficiaryId: "demo-imran-card", beneficiaryName: "इमरान खान" })}>दुकान पर क्यूआर टोकन</Btn>
+              <Btn size="sm" variant="outline" icon={QrCode} onClick={() => dispatch({ type: "GENERATE_QR_TOKEN", beneficiaryId: "demo-imran-card", beneficiaryName: "इमरान खान" })}>{t("दुकान पर क्यूआर टोकन")}</Btn>
               <Btn size="sm" variant="danger" icon={AlertTriangle} onClick={() => dispatch({ type: "MARK_NOSHOW" })}>{t(dict.markNoShow)}</Btn>
             </div>
           </div>
@@ -2198,7 +2221,7 @@ function DealerDashboard({ state, dispatch, lang, onLogout }) {
                   {visible.map((q) => (
                     <tr key={q.id} style={{ borderTop: `1px solid ${C.greyLine}`, background: q.status === "serving" ? C.greenBg : "transparent" }}>
                       <td style={{ padding: "11px 14px", fontWeight: 800, color: C.navy, fontFamily: "Poppins, sans-serif" }}>{q.id}</td>
-                      <td style={{ padding: "11px 14px", fontSize: 13, color: C.navy, fontWeight: 600 }}>{q.name}</td>
+                      <td style={{ padding: "11px 14px", fontSize: 13, color: C.navy, fontWeight: 600 }}>{t(q.name)}</td>
                       <td style={{ padding: "11px 14px" }}><StatusPill status={q.status} /></td>
                     </tr>
                   ))}
@@ -2224,7 +2247,7 @@ function DealerDashboard({ state, dispatch, lang, onLogout }) {
             {verified && verified !== "notfound" && (
               <div>
                 <Row label={t(dict.token)} value={verified.id} />
-                <Row label={t(dict.beneficiary)} value={verified.name} />
+                <Row label={t(dict.beneficiary)} value={t(verified.name)} />
                 <Row label={t(dict.status)} value={<StatusPill status={verified.status} />} last />
                 {verified.status === "serving" && (
                   <div style={{ marginTop: 12 }}>
@@ -2241,7 +2264,7 @@ function DealerDashboard({ state, dispatch, lang, onLogout }) {
                             ["sugar", "चीनी"],
                           ].map(([key, label]) => (
                             <label key={key} style={{ fontSize: 10.5, color: C.grey }}>
-                              {label}
+                              {t(label)}
                               <input
                                 value={distributed[key]}
                                 onChange={(e) => setDistributed((current) => ({ ...current, [key]: e.target.value }))}
@@ -2269,7 +2292,7 @@ function DealerDashboard({ state, dispatch, lang, onLogout }) {
                 )}
               </div>
             )}
-            {!verified && <p style={{ fontSize: 12, color: C.grey, margin: 0 }}>उदाहरण: A120, A124</p>}
+            {!verified && <p style={{ fontSize: 12, color: C.grey, margin: 0 }}>{t("उदाहरण: A120, A124")}</p>}
           </Card>
 
           <div id="dealer-stock" style={{ marginTop: 14 }}>
@@ -2305,13 +2328,14 @@ function StatBox({ label, value, accent }) {
 }
 
 const ADMIN_STOCK_ALLOCATIONS = [
-  { code: "FPS-102", shop: "शांति नगर उचित मूल्य दुकान", location: "वार्ड 12 · भोपाल", period: "सितंबर 2026", date: "02 सितंबर 2026", wheat: 820, rice: 640, pulses: 210, sugar: 96, total: 1766, remaining: 284, status: "वितरित" },
-  { code: "FPS-118", shop: "सदर बाज़ार सहकारी उचित मूल्य दुकान", location: "वार्ड 4 · इंदौर", period: "सितंबर 2026", date: "03 सितंबर 2026", wheat: 760, rice: 590, pulses: 180, sugar: 88, total: 1618, remaining: 412, status: "परिवहन में" },
-  { code: "FPS-127", shop: "नेहरू नगर उचित मूल्य दुकान", location: "वार्ड 9 · ग्वालियर", period: "सितंबर 2026", date: "04 सितंबर 2026", wheat: 690, rice: 540, pulses: 160, sugar: 72, total: 1462, remaining: 538, status: "प्राप्ति लंबित" },
-  { code: "FPS-141", shop: "लेक व्यू वितरण केंद्र", location: "वार्ड 16 · जबलपुर", period: "सितंबर 2026", date: "05 सितंबर 2026", wheat: 910, rice: 720, pulses: 240, sugar: 110, total: 1980, remaining: 120, status: "वितरित" },
+  { code: "FPS-102", shop: "शांति नगर उचित मूल्य दुकान", location: "वार्ड 12 · भोपाल", period: "दिसंबर 2026", date: "02 दिसंबर 2026", wheat: 820, rice: 640, pulses: 210, sugar: 96, total: 1766, remaining: 284, status: "वितरित" },
+  { code: "FPS-118", shop: "सदर बाज़ार सहकारी उचित मूल्य दुकान", location: "वार्ड 4 · इंदौर", period: "दिसंबर 2026", date: "03 दिसंबर 2026", wheat: 760, rice: 590, pulses: 180, sugar: 88, total: 1618, remaining: 412, status: "परिवहन में" },
+  { code: "FPS-127", shop: "नेहरू नगर उचित मूल्य दुकान", location: "वार्ड 9 · ग्वालियर", period: "दिसंबर 2026", date: "04 दिसंबर 2026", wheat: 690, rice: 540, pulses: 160, sugar: 72, total: 1462, remaining: 538, status: "प्राप्ति लंबित" },
+  { code: "FPS-141", shop: "लेक व्यू वितरण केंद्र", location: "वार्ड 16 · जबलपुर", period: "दिसंबर 2026", date: "05 दिसंबर 2026", wheat: 910, rice: 720, pulses: 240, sugar: 110, total: 1980, remaining: 120, status: "वितरित" },
 ];
 
 function AdminStockAllocation() {
+  const { t } = useT();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("सभी");
   const filtered = ADMIN_STOCK_ALLOCATIONS.filter((item) => {
@@ -2331,45 +2355,45 @@ function AdminStockAllocation() {
     <section id="admin-stock" aria-labelledby="stock-allocation-title" style={{ marginTop: 22 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, marginBottom: 12, flexWrap: "wrap" }}>
         <div>
-          <span className="rs-portal-breadcrumb">आपूर्ति शृंखला · प्रदर्शन आँकड़े</span>
-          <h2 id="stock-allocation-title" style={{ margin: "5px 0 3px", color: C.navy, fontFamily: "Poppins, sans-serif", fontSize: 18 }}>भंडार आवंटन का सारांश</h2>
-          <p style={{ margin: 0, color: C.grey, fontSize: 11.5 }}>प्रत्येक दुकान को भेजी गई नमूना मात्रा।</p>
+          <span className="rs-portal-breadcrumb">{t("आपूर्ति शृंखला · प्रदर्शन आँकड़े")}</span>
+          <h2 id="stock-allocation-title" style={{ margin: "5px 0 3px", color: C.navy, fontFamily: "Poppins, sans-serif", fontSize: 18 }}>{t("भंडार आवंटन का सारांश")}</h2>
+          <p style={{ margin: 0, color: C.grey, fontSize: 11.5 }}>{t("प्रत्येक दुकान को भेजी गई नमूना मात्रा।")}</p>
         </div>
-        <span className="rs-demo-badge">केवल प्रदर्शन</span>
+        <span className="rs-demo-badge">{t("केवल प्रदर्शन")}</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8, marginBottom: 12 }}>
-        <StatBox label="कुल आवंटन (किग्रा)" value={totals.allocated.toLocaleString()} accent={C.navy} />
-        <StatBox label="शेष मात्रा (किग्रा)" value={totals.remaining.toLocaleString()} accent={C.gold} />
-        <StatBox label="गेहूं (किग्रा)" value={totals.wheat.toLocaleString()} accent={C.infoText} />
-        <StatBox label="चावल (किग्रा)" value={totals.rice.toLocaleString()} accent={C.green} />
+        <StatBox label={t("कुल आवंटन (किग्रा)")} value={totals.allocated.toLocaleString()} accent={C.navy} />
+        <StatBox label={t("शेष मात्रा (किग्रा)")} value={totals.remaining.toLocaleString()} accent={C.gold} />
+        <StatBox label={t("गेहूं (किग्रा)")} value={totals.wheat.toLocaleString()} accent={C.infoText} />
+        <StatBox label={t("चावल (किग्रा)")} value={totals.rice.toLocaleString()} accent={C.green} />
       </div>
       <Card style={{ padding: 0, overflow: "hidden" }}>
         <div style={{ display: "flex", gap: 8, padding: 12, borderBottom: `1px solid ${C.greyLine}`, flexWrap: "wrap" }}>
           <label style={{ flex: "1 1 220px", color: C.grey, fontSize: 10.5, fontWeight: 700 }}>
-            दुकान, कोड या स्थान खोजें
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="उदाहरण: FPS-102 या शांति नगर" aria-label="भंडार आवंटन खोजें" className="rs-auth-input" style={{ marginTop: 5, padding: "8px 10px", fontSize: 12 }} />
+            {t("दुकान, कोड या स्थान खोजें")}
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("उदाहरण: FPS-102 या शांति नगर")} aria-label={t("भंडार आवंटन खोजें")} className="rs-auth-input" style={{ marginTop: 5, padding: "8px 10px", fontSize: 12 }} />
           </label>
           <label style={{ flex: "0 1 170px", color: C.grey, fontSize: 10.5, fontWeight: 700 }}>
-            स्थिति के अनुसार छाँटें
-            <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="स्थिति के अनुसार भंडार आवंटन छाँटें" className="rs-auth-input" style={{ marginTop: 5, padding: "8px 10px", fontSize: 12 }}>
-              <option>सभी</option><option>वितरित</option><option>परिवहन में</option><option>प्राप्ति लंबित</option>
+            {t("स्थिति के अनुसार छाँटें")}
+            <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label={t("स्थिति के अनुसार भंडार आवंटन छाँटें")} className="rs-auth-input" style={{ marginTop: 5, padding: "8px 10px", fontSize: 12 }}>
+              <option value="सभी">{t("सभी")}</option><option value="वितरित">{t("वितरित")}</option><option value="परिवहन में">{t("परिवहन में")}</option><option value="प्राप्ति लंबित">{t("प्राप्ति लंबित")}</option>
             </select>
           </label>
         </div>
         <div className="rs-table-scroll">
           <table className="rs-allocation-table" style={{ width: "100%", minWidth: 920, borderCollapse: "collapse" }}>
-            <caption style={{ textAlign: "left", padding: "10px 12px", color: C.grey, fontSize: 10.5 }}>सितंबर 2026 आवंटन पंजी · {ADMIN_STOCK_ALLOCATIONS.length} में से {filtered.length} दुकानें</caption>
-            <thead><tr>{["दुकान संचालक / दुकान", "गंतव्य", "आवंटन अवधि", "गेहूं किग्रा", "चावल किग्रा", "दाल किग्रा", "चीनी किग्रा", "कुल / शेष", "स्थिति"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
+            <caption style={{ textAlign: "left", padding: "10px 12px", color: C.grey, fontSize: 10.5 }}>{t("दिसंबर 2026 आवंटन पंजी")} · {ADMIN_STOCK_ALLOCATIONS.length} {t("में से")} {filtered.length} {t("दुकानें")}</caption>
+            <thead><tr>{["दुकान संचालक / दुकान", "गंतव्य", "आवंटन अवधि", "गेहूं किग्रा", "चावल किग्रा", "दाल किग्रा", "चीनी किग्रा", "कुल / शेष", "स्थिति"].map((heading) => <th key={heading}>{t(heading)}</th>)}</tr></thead>
             <tbody>
               {filtered.map((item) => (
                 <tr key={item.code}>
-                  <td><b>{item.code}</b><small>{item.shop}</small></td><td>{item.location}</td><td>{item.period}<small>भेजा गया: {item.date}</small></td>
+                  <td><b>{item.code}</b><small>{t(item.shop)}</small></td><td>{t(item.location)}</td><td>{t(item.period)}<small>{t("भेजा गया: ")}{t(item.date)}</small></td>
                   <td>{item.wheat}</td><td>{item.rice}</td><td>{item.pulses}</td><td>{item.sugar}</td>
-                  <td><b>{item.total} किग्रा</b><small>{item.remaining} किग्रा शेष</small></td>
-                  <td><span className="rs-wa-status" style={{ background: item.status === "वितरित" ? C.greenBg : C.goldBg, color: item.status === "वितरित" ? C.green : C.warningText }}>{item.status}</span></td>
+                  <td><b>{item.total} {t("किग्रा")}</b><small>{item.remaining} {t("किग्रा शेष")}</small></td>
+                  <td><span className="rs-wa-status" style={{ background: item.status === "वितरित" ? C.greenBg : C.goldBg, color: item.status === "वितरित" ? C.green : C.warningText }}>{t(item.status)}</span></td>
                 </tr>
               ))}
-              {!filtered.length && <tr><td colSpan="9" style={{ padding: 18, color: C.grey, textAlign: "center" }}>चयनित फ़िल्टर के अनुसार कोई आवंटन विवरण नहीं मिला।</td></tr>}
+              {!filtered.length && <tr><td colSpan="9" style={{ padding: 18, color: C.grey, textAlign: "center" }}>{t("चयनित फ़िल्टर के अनुसार कोई आवंटन विवरण नहीं मिला।")}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -2391,7 +2415,7 @@ function AdminDashboard({ state, dispatch, onLogout }) {
         <Logo size={34} />
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <p style={{ margin: 0, fontWeight: 700, color: C.navy, fontSize: 14 }}>{t(dict.adminPortal)}</p>
-          <Btn variant="outline" size="sm" icon={LogOut} onClick={onLogout}>बाहर जाएँ</Btn>
+          <Btn variant="outline" size="sm" icon={LogOut} onClick={onLogout}>{t(dict.logout)}</Btn>
         </div>
       </div>
 
@@ -2441,16 +2465,21 @@ function InsightCard({ icon: Icon, color, title, body }) {
 }
 
 function WhatsAppMockService({ state, dispatch }) {
+  const { t, lang } = useT();
   const [selectedId, setSelectedId] = useState(MOCK_WHATSAPP_CONTACTS[0].id);
   const [message, setMessage] = useState("");
   const [template, setTemplate] = useState("");
   const [persistenceError, setPersistenceError] = useState("");
   const selected = MOCK_WHATSAPP_CONTACTS.find((contact) => contact.id === selectedId);
   const activity = state.whatsappMessages || [];
-  const templates = {
+  const templates = lang === "hi" ? {
     queue: `आपका टोकन ${selected.token} पक्का हो गया है। आपकी बारी निकट आने पर सूचना दी जाएगी।`,
     reminder: "कृपया अपना राशन कार्ड साथ लाएँ और निर्धारित वितरण समय पर दुकान पर पहुँचें।",
     complete: `टोकन ${selected.token} के लिए वितरण दर्ज कर लिया गया है। धन्यवाद।`,
+  } : {
+    queue: `Your token ${selected.token} is confirmed. We will notify you when your turn is approaching.`,
+    reminder: "Please bring your ration card and arrive at the shop at your scheduled distribution time.",
+    complete: `Distribution for token ${selected.token} has been recorded. Thank you.`,
   };
 
   const send = async () => {
@@ -2465,62 +2494,63 @@ function WhatsAppMockService({ state, dispatch }) {
     try {
       await saveWhatsAppMessage(nextRecord);
     } catch (error) {
-      setPersistenceError(isSupabaseConfigured ? "दूरस्थ भंडारण में संदेश सुरक्षित नहीं हो सका; संदेश प्रदर्शन सूची में उपलब्ध है।" : "संदेश इसी उपकरण पर सुरक्षित है।");
+      setPersistenceError(t(isSupabaseConfigured ? "दूरस्थ भंडारण में संदेश सुरक्षित नहीं हो सका; संदेश प्रदर्शन सूची में उपलब्ध है।" : "संदेश इसी उपकरण पर सुरक्षित है।"));
     }
   };
 
   return (
-    <section id="communications" className="rs-wa-module" aria-label="व्हाट्सऐप संदेश सेवा">
+    <section id="communications" className="rs-wa-module" aria-label={t("व्हाट्सऐप संदेश सेवा")}>
       <div className="rs-wa-heading">
-        <div><span className="rs-portal-breadcrumb">संदेश सेवा</span><h2>व्हाट्सऐप सूचनाएँ</h2><p>यह केवल संचालन प्रदर्शन हेतु है; वास्तविक संदेश नहीं भेजे जाते।</p></div>
-        <span className="rs-demo-badge">केवल प्रदर्शन</span>
+        <div><span className="rs-portal-breadcrumb">{t("संदेश सेवा")}</span><h2>{t("व्हाट्सऐप सूचनाएँ")}</h2><p>{t("यह केवल संचालन प्रदर्शन हेतु है; वास्तविक संदेश नहीं भेजे जाते।")}</p></div>
+        <span className="rs-demo-badge">{t("केवल प्रदर्शन")}</span>
       </div>
       <div className="rs-wa-workspace">
         <div className="rs-wa-contacts">
-          <div className="rs-wa-panel-title"><b>नमूना संपर्क</b><span>{MOCK_WHATSAPP_CONTACTS.length} संपर्क</span></div>
+          <div className="rs-wa-panel-title"><b>{t("नमूना संपर्क")}</b><span>{MOCK_WHATSAPP_CONTACTS.length} {t("संपर्क")}</span></div>
           <div className="rs-wa-contact-list">
             {MOCK_WHATSAPP_CONTACTS.map((contact) => (
               <button key={contact.id} className={selectedId === contact.id ? "is-selected" : ""} aria-pressed={selectedId === contact.id} onClick={() => setSelectedId(contact.id)} type="button">
-                <span className="rs-wa-avatar">{contact.name.charAt(0)}</span><span><b>{contact.name}</b><small>{contact.number}</small></span><em>{contact.token}</em>
+                <span className="rs-wa-avatar">{t(contact.name).charAt(0)}</span><span><b>{t(contact.name)}</b><small>{contact.number}</small></span><em>{contact.token}</em>
               </button>
             ))}
           </div>
         </div>
         <div className="rs-wa-composer">
-          <div className="rs-wa-panel-title"><b>सूचना लिखें</b><span>चयनित: {selected.name}</span></div>
-          <label>तैयार संदेश चुनें
+          <div className="rs-wa-panel-title"><b>{t("सूचना लिखें")}</b><span>{t("चयनित: ")}{t(selected.name)}</span></div>
+          <label>{t("तैयार संदेश चुनें")}
             <select value={template} onChange={(event) => { setTemplate(event.target.value); setMessage(templates[event.target.value] || ""); }}>
-              <option value="">संदेश चुनें</option><option value="queue">कतार की सूचना</option><option value="reminder">दुकान आने की याद दिलाएँ</option><option value="complete">वितरण पूर्ण होने की सूचना</option>
+              <option value="">{t("संदेश चुनें")}</option><option value="queue">{t("कतार की सूचना")}</option><option value="reminder">{t("दुकान आने की याद दिलाएँ")}</option><option value="complete">{t("वितरण पूर्ण होने की सूचना")}</option>
             </select>
           </label>
-          <label>संदेश
-            <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={240} rows={5} placeholder="प्रदर्शन हेतु संदेश लिखें..." />
+          <label>{t("संदेश")}
+            <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={240} rows={5} placeholder={t("प्रदर्शन हेतु संदेश लिखें...")} />
           </label>
-          <div className="rs-wa-compose-footer"><span>{message.length}/240 अक्षर · {selected.number}</span><button type="button" onClick={send} disabled={!message.trim()}><Phone size={15} /> नमूना संदेश भेजें</button></div>
+          <div className="rs-wa-compose-footer"><span>{message.length}/240 {t("अक्षर")} · {selected.number}</span><button type="button" onClick={send} disabled={!message.trim()}><Phone size={15} /> {t("नमूना संदेश भेजें")}</button></div>
           {persistenceError && <p className="rs-wa-persistence-note" role="status">{persistenceError}</p>}
         </div>
       </div>
       <div className="rs-wa-activity">
-        <div className="rs-wa-panel-title"><b>हाल के संदेश</b><span>केवल अनुकरण की स्थिति</span></div>
-        <div className="rs-table-scroll"><table><thead><tr><th>संपर्क</th><th>संदेश</th><th>स्थिति</th><th>समय</th></tr></thead><tbody>{activity.map((item) => <tr key={item.id}><td><b>{item.contact}</b><small>{item.number}</small></td><td>{item.message}</td><td><span className={`rs-wa-status ${item.status.toLowerCase()}`}>{whatsappStatusLabel(item.status)}</span></td><td>{item.sentAt}</td></tr>)}</tbody></table></div>
+        <div className="rs-wa-panel-title"><b>{t("हाल के संदेश")}</b><span>{t("केवल अनुकरण की स्थिति")}</span></div>
+        <div className="rs-table-scroll"><table><thead><tr><th>{t("संपर्क")}</th><th>{t("संदेश")}</th><th>{t(dict.status)}</th><th>{t("समय")}</th></tr></thead><tbody>{activity.map((item) => <tr key={item.id}><td><b>{t(item.contact)}</b><small>{item.number}</small></td><td>{t(item.message)}</td><td><span className={`rs-wa-status ${item.status.toLowerCase()}`}>{whatsappStatusLabel(item.status, lang)}</span></td><td>{item.sentAt}</td></tr>)}</tbody></table></div>
       </div>
     </section>
   );
 }
 
 function PortalSelectionScreen({ onSelect }) {
+  const { t } = useT();
   const portals = [
-    { key: "beneficiary", title: "लाभार्थी / नागरिक", detail: "राशन कार्ड, पात्रता और वितरण सेवाएँ", icon: User },
-    { key: "dealer", title: "दुकान संचालक", detail: "कतार और वितरण प्रबंधन", icon: LayoutDashboard },
-    { key: "admin", title: "जिला प्रशासन", detail: "आवंटन और वितरण विश्लेषण", icon: BarChart3 },
+    { key: "beneficiary", title: t("लाभार्थी / नागरिक"), detail: t("राशन कार्ड, पात्रता और वितरण सेवाएँ"), icon: User },
+    { key: "dealer", title: t("दुकान संचालक"), detail: t("कतार और वितरण प्रबंधन"), icon: LayoutDashboard },
+    { key: "admin", title: t("जिला प्रशासन"), detail: t("आवंटन और वितरण विश्लेषण"), icon: BarChart3 },
   ];
   return (
     <div className="rs-auth-screen">
       <Card style={{ width: "100%", maxWidth: 860, padding: 28 }}>
         <div style={{ textAlign: "center", marginBottom: 22 }}>
           <Logo size={48} />
-          <h1 style={{ margin: "14px 0 6px", color: C.navy, fontFamily: "Poppins, sans-serif", fontSize: 24 }}>प्रवेश कक्ष चुनें</h1>
-          <p style={{ margin: 0, color: C.grey, fontSize: 13 }}>जारी रखने के लिए संबंधित सेवा का चयन करें।</p>
+          <h1 style={{ margin: "14px 0 6px", color: C.navy, fontFamily: "Poppins, sans-serif", fontSize: 24 }}>{t("प्रवेश कक्ष चुनें")}</h1>
+          <p style={{ margin: 0, color: C.grey, fontSize: 13 }}>{t("जारी रखने के लिए संबंधित सेवा का चयन करें।")}</p>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12 }}>
           {portals.map(({ key, title, detail, icon: Icon }) => (
@@ -2536,7 +2566,7 @@ function PortalSelectionScreen({ onSelect }) {
             </button>
           ))}
         </div>
-        <p style={{ margin: "18px 0 0", color: C.grey, fontSize: 11, textAlign: "center" }}>यह केवल प्रदर्शन प्रारूप है; वास्तविक सरकारी प्रवेश सेवा नहीं।</p>
+        <p style={{ margin: "18px 0 0", color: C.grey, fontSize: 11, textAlign: "center" }}>{t("यह केवल प्रदर्शन प्रारूप है; वास्तविक सरकारी प्रवेश सेवा नहीं।")}</p>
       </Card>
     </div>
   );
@@ -2546,7 +2576,7 @@ function PortalSelectionScreen({ onSelect }) {
    ROOT APP
    ========================================================================= */
 export default function RationSetuApp() {
-  const lang = "hi";
+  const [lang, setLang] = useState("hi");
   const [role, setRole] = useState("beneficiary");
   const [beneficiaryAuthenticated, setBeneficiaryAuthenticated] = useState(false);
   const [dealerAuthenticated, setDealerAuthenticated] = useState(false);
@@ -2561,7 +2591,23 @@ export default function RationSetuApp() {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
-  const t = (entry) => entry?.hi || "";
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = lang === "hi"
+      ? "राशन सेतु | उचित मूल्य दुकान कतार एवं वितरण"
+      : "Ration Setu | Fair Price Shop Queue and Distribution";
+    const description = document.querySelector('meta[name="description"]');
+    if (description) {
+      description.content = lang === "hi"
+        ? "राशन सेतु उचित मूल्य दुकानों की कतार, खाद्यान्न वितरण और पारदर्शिता के लिए प्रस्तावित डिजिटल सेवा प्रारूप है।"
+        : "Ration Setu is a digital service prototype for Fair Price Shop queues, ration distribution, and transparency.";
+    }
+  }, [lang]);
+
+  const t = (entry) => {
+    const value = typeof entry === "string" ? entry : entry?.[lang] || entry?.hi || "";
+    return translateText(value, lang);
+  };
   const isAuthenticated = (role === "beneficiary" && beneficiaryAuthenticated)
     || (role === "dealer" && dealerAuthenticated)
     || (role === "admin" && adminAuthenticated);
@@ -2929,6 +2975,16 @@ export default function RationSetuApp() {
           cursor: pointer; font: 700 10px Inter, sans-serif;
         }
         .rs-theme-toggle:hover { background: ${C.cream}; }
+        .rs-language-toggle {
+          display: inline-flex; align-items: center; gap: 7px; border: 1px solid ${C.greyLine};
+          border-radius: 7px; padding: 7px 9px; background: ${C.white}; color: ${C.navy};
+          cursor: pointer; font: 700 10px Inter, 'Noto Sans Devanagari', sans-serif; white-space: nowrap;
+        }
+        .rs-language-toggle:hover { background: ${C.cream}; }
+        .rs-language-track { width: 25px; height: 14px; padding: 2px; border-radius: 99px; background: ${C.greyLine}; transition: background .15s ease; }
+        .rs-language-track > span { display: block; width: 10px; height: 10px; border-radius: 50%; background: ${C.white}; box-shadow: 0 1px 2px rgba(0,0,0,.22); transition: transform .15s ease; }
+        .rs-language-toggle[aria-checked="true"] .rs-language-track { background: ${C.green}; }
+        .rs-language-toggle[aria-checked="true"] .rs-language-track > span { transform: translateX(11px); }
         .rs-global-status, .rs-service-status {
           display: inline-flex; align-items: center; gap: 7px;
           color: ${C.grey}; font-size: 11px; font-weight: 700; white-space: nowrap;
@@ -3136,20 +3192,32 @@ export default function RationSetuApp() {
           <div className="rs-global-brand">
             <img src={LOGO_SRC} alt="" style={{ width: 30, height: 30, objectFit: "contain" }} />
             <div>
-              <p style={{ margin: 0, fontFamily: "Poppins, sans-serif", fontWeight: 800, fontSize: 15 }}>राशन सेतु</p>
-              <p style={{ margin: "1px 0 0", color: C.grey, fontSize: 10.5, fontWeight: 600 }}>सार्वजनिक वितरण प्रणाली</p>
+              <p style={{ margin: 0, fontFamily: "Poppins, sans-serif", fontWeight: 800, fontSize: 15 }}>{t("राशन सेतु")}</p>
+              <p style={{ margin: "1px 0 0", color: C.grey, fontSize: 10.5, fontWeight: 600 }}>{t("सार्वजनिक वितरण प्रणाली")}</p>
             </div>
           </div>
           <div className="rs-global-utility">
-            <span className="rs-global-status"><span className="rs-status-dot" /> प्रदर्शन सेवाएँ उपलब्ध</span>
+            <span className="rs-global-status"><span className="rs-status-dot" /> {t("प्रदर्शन सेवाएँ उपलब्ध")}</span>
+            <button
+              type="button"
+              className="rs-language-toggle"
+              role="switch"
+              aria-checked={lang === "en"}
+              aria-label={lang === "hi" ? "अंग्रेज़ी में बदलें" : "Switch to Hindi"}
+              onClick={() => setLang((current) => current === "hi" ? "en" : "hi")}
+            >
+              <Languages size={14} />
+              <span>{lang === "hi" ? "हिन्दी" : "English"}</span>
+              <span className="rs-language-track" aria-hidden="true"><span /></span>
+            </button>
             <button
               type="button"
               className="rs-theme-toggle"
-              aria-label={theme === "dark" ? "हल्की रंग-योजना चुनें" : "गहरी रंग-योजना चुनें"}
+              aria-label={t(theme === "dark" ? "हल्की रंग-योजना चुनें" : "गहरी रंग-योजना चुनें")}
               aria-pressed={theme === "dark"}
               onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
             >
-              {theme === "dark" ? "☀ हल्की" : "☾ गहरी"}
+              {theme === "dark" ? `☀ ${t("हल्की")}` : `☾ ${t("गहरी")}`}
             </button>
             {!isAuthenticated && role !== "portalSelector" && <div className="rs-role-switch" aria-label={t(dict.roleSwitch)}>
             {[
