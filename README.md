@@ -13,8 +13,9 @@ idea to explain in a presentation.
 ## How this demo works
 
 - The interface is built with React and Vite.
-- The user interface is presented in formal Hindi. Public service shortcuts open
-  the selected service after the user chooses a sample beneficiary profile.
+- The user interface opens in Hindi by default and includes a site-wide toggle
+  for switching the interface to English. Public service shortcuts open the
+  selected service after the user chooses a sample beneficiary profile.
 - Sample beneficiary records are provided by
   `frontend/app/services/beneficiaryRepository.js`.
 - Queue actions and demo activity are stored in the browser, so the demo works
@@ -67,6 +68,7 @@ Ration-setu-master-master/             Project root; frontend, optional API, and
 ├── frontend/                          All browser application source and visual assets
 │   ├── app/                           React application code
 │   │   ├── App.jsx                    Top-level React wrapper that renders RationSetuApp
+│   │   ├── i18n.js                    English translations for the site-wide language toggle
 │   │   ├── main.jsx                   Starts React and imports the global CSS
 │   │   ├── components/                Screens, navigation, demo data, and portal behavior
 │   │   │   └── RationSetuApp.jsx      Main beneficiary, dealer, and admin demo application
